@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "autoschematicbuilder",
+  "version": "${version}",
+  "name": "Auto Schematic Builder",
+  "description": "Builds Litematica (.litematic) and Sponge (.schem) schematics automatically using normal block placement, with a modern dark GUI.",
+  "authors": ["Auto Schematic Builder"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.autoschematic.AutoSchematicBuilderMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
