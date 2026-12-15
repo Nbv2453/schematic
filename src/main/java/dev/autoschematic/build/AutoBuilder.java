@@ -60,6 +60,8 @@ public final class AutoBuilder {
     private String status = "Idle";
     private boolean pausedForMaterials;
     private int tick;
+    // Rotating look-ahead position so blocked early tasks cannot starve later reachable blocks.
+    private int scanCursor;
     private double budget;
     private int errors;
     private long lastMaterialRefresh;
@@ -122,6 +124,7 @@ public final class AutoBuilder {
         }
         p.initialScan(mc.level);
         plan = p;
+        scanCursor = p.cursor;
         progress.reset(p);
         errors = 0;
         budget = 0;
@@ -270,7 +273,18 @@ public final class AutoBuilder {
         int limit = cfg.skipPlaced ? LOOKAHEAD : 1;
         int examined = 0;
         int fullPlans = 0;
-        for (int i = plan.cursor; i < plan.count && examined < limit; i++) {
+        int start = cfg.skipPlaced ? scanCursor : plan.cursor;
+
+        // Walk cyclically when look-ahead is enabled. This avoids retrying the same first
+        // out-of-range/support-blocked entries forever and lets later reachable blocks progress.
+        for (int offset = 0; offset < plan.count && examined < limit; offset++) {
+            int i = cfg.skipPlaced ? (start + offset) % plan.count : start + offset;
+            if (i >= plan.count) {
+                break;
+            }
+            if (cfg.skipPlaced) {
+                scanCursor = (i + 1) % plan.count;
+            }
             if (plan.status[i] != BuildPlan.PENDING) {
                 continue;
             }
@@ -289,6 +303,10 @@ public final class AutoBuilder {
                 continue;
             }
             if (fullPlans >= MAX_FULL_PLANS) {
+                // Retry this entry next tick; the cursor otherwise continues after the planned blocks.
+                if (cfg.skipPlaced) {
+                    scanCursor = i;
+                }
                 break;
             }
             fullPlans++;
@@ -299,6 +317,10 @@ public final class AutoBuilder {
                     if (pl.needsRotation() && cfg.rotatePlayer) {
                         player.setYRot(pl.yaw());
                         player.setXRot(pl.pitch());
+                        // Retry this exact block after the view direction has changed.
+                        if (cfg.skipPlaced) {
+                            scanCursor = i;
+                        }
                         return Outcome.ROTATED;
                     }
                     boolean ok = placer.place(mc, pl);
