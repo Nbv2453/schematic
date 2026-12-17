@@ -4,12 +4,19 @@
   "version": "${version}",
   "name": "Minecraft AI Assistant",
   "description": "A configurable AI assistant for Minecraft and Hugo SMP.",
-  "authors": ["Hugo SMP AI Assistant"],
-  "contact": { "sources": "https://github.com/Nbv2453/schematic/tree/minecraft-ai-assistant-1.21.11" },
+  "authors": [
+    "Hugo SMP AI Assistant"
+  ],
+  "contact": {
+    "sources": "https://github.com/Nbv2453/schematic/tree/minecraft-ai-assistant-1.21.11"
+  },
   "license": "MIT",
   "environment": "client",
-  "entrypoints": { "client": ["dev.hugosmp.ai.MinecraftAiAssistantClient"] },
-  "mixins": ["minecraft-ai-assistant.mixins.json"],
+  "entrypoints": {
+    "client": [
+      "dev.hugosmp.ai.MinecraftAiAssistantClient"
+    ]
+  },
   "depends": {
     "fabricloader": ">=0.18.1",
     "minecraft": "~1.21.11",
