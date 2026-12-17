@@ -45,6 +45,10 @@ public final class AssistantScreen extends Screen {
         this.parent = parent;
     }
 
+    private boolean compactLayout() {
+        return width < 700;
+    }
+
     @Override
     protected void init() {
         scrollWidgets.clear();
@@ -52,6 +56,7 @@ public final class AssistantScreen extends Screen {
         labels.clear();
         scroll = 0;
         calculateLayout();
+
         switch (page) {
             case HOME -> initHome();
             case CHAT -> initChat();
@@ -63,31 +68,57 @@ public final class AssistantScreen extends Screen {
     }
 
     private void calculateLayout() {
-        panelW = Math.min(1240, Math.max(420, (int) (width * 0.80)));
-        panelH = Math.min(680, Math.max(320, (int) (height * 0.88)));
-        panelX = Math.max(8, (width - panelW) / 2);
-        panelY = Math.max(8, (height - panelH) / 2);
-        railW = Math.min(182, Math.max(112, (int) (panelW * 0.19)));
-        contentX = panelX + railW + 22;
-        contentW = panelW - railW - 42;
-        viewTop = panelY + 126;
-        viewBottom = panelY + panelH - 48;
-        composerY = panelY + panelH - 35;
+        panelW = Math.min(1600, Math.max(1, width - 16));
+        panelH = Math.min(1000, Math.max(1, height - 16));
+        panelX = (width - panelW) / 2;
+        panelY = (height - panelH) / 2;
+
+        if (compactLayout()) {
+            railW = 0;
+            contentX = panelX + 10;
+            contentW = panelW - 20;
+            viewTop = panelY + 84;
+            viewBottom = panelY + panelH - 28;
+            composerY = panelY + panelH - 14;
+        } else {
+            railW = Math.min(194, Math.max(150, (int) (panelW * 0.19)));
+            contentX = panelX + railW + 22;
+            contentW = panelW - railW - 42;
+            viewTop = panelY + 112;
+            viewBottom = panelY + panelH - 42;
+            composerY = panelY + panelH - 30;
+        }
+    }
+
+    private int chatViewportBottom() {
+        return compactLayout() ? panelY + panelH - 76 : panelY + panelH - 72;
     }
 
     private int viewportHeight() {
-        int bottom = page == Page.CHAT ? panelY + panelH - 104 : viewBottom;
-        return Math.max(80, bottom - viewTop);
+        int bottom = page == Page.CHAT ? chatViewportBottom() : viewBottom;
+        return Math.max(48, bottom - viewTop);
     }
 
     private int contentHeight() {
         return switch (page) {
-            case HOME -> 340;
-            case CHAT -> Math.max(viewportHeight(), 40 + ChatService.messages().size() * 82);
-            case DESIGN -> 500;
-            case SETTINGS -> 620;
-            case INVENTORY -> 280;
+            case HOME -> 360;
+            case CHAT -> chatContentHeight();
+            case DESIGN -> 620;
+            case SETTINGS -> 900;
+            case INVENTORY -> 300;
         };
+    }
+
+    private int chatContentHeight() {
+        int total = 54;
+        int maxWidth = Math.max(90, contentW - 52);
+        for (ChatService.Message message : ChatService.messages()) {
+            int bubbleWidth = "user".equals(message.role) ? maxWidth - 24 : maxWidth;
+            List<FormattedCharSequence> lines = font.split(Component.literal(message.content), Math.max(60, bubbleWidth - 22));
+            total += Math.max(45, lines.size() * 12 + 30) + 8;
+        }
+        if (ChatService.messages().isEmpty()) total += 72;
+        return Math.max(viewportHeight(), total);
     }
 
     private void updateScrollBounds() {
@@ -95,8 +126,13 @@ public final class AssistantScreen extends Screen {
         scroll = Math.max(0, Math.min(scroll, maxScroll));
     }
 
-    private int contentStartY() { return viewTop + 12; }
-    private void addLabel(String text, int x, int y) { labels.add(new Label(text, x, y)); }
+    private int contentStartY() {
+        return viewTop + 12;
+    }
+
+    private void addLabel(String text, int x, int y) {
+        labels.add(new Label(text, x, y));
+    }
 
     private void addScrollWidget(AbstractWidget widget, int baseY) {
         addRenderableWidget(widget);
@@ -124,7 +160,7 @@ public final class AssistantScreen extends Screen {
     }
 
     private EditBox field(int x, int y, int w, String value, String hint) {
-        EditBox box = new EditBox(font, x, y, w, 22, Component.literal(hint));
+        EditBox box = new EditBox(font, x, y, Math.max(40, w), 22, Component.literal(hint));
         box.setMaxLength(1024);
         box.setBordered(false);
         box.setTextColor(UiPalette.text());
@@ -136,61 +172,109 @@ public final class AssistantScreen extends Screen {
     }
 
     private void initHome() {
-        int x = contentX + 8, y = contentStartY() + 8;
-        int cardW = (contentW - 34) / 2;
+        int x = contentX + 8;
+        int y = contentStartY() + 8;
+        int usableW = contentW - 16;
+        boolean twoColumns = usableW >= 460;
+        int cardW = twoColumns ? (usableW - 12) / 2 : usableW;
+        int step = twoColumns ? 62 : 54;
+
         addLabel("WILLKOMMEN ZURÜCK", x + 8, y + 6);
-        addLabel("Dein Assistent für Minecraft und dokumentiertes Hugo-SMP-Wissen.", x + 8, y + 26);
-        addScrollWidget(button(x, y + 72, cardW, 52, "✦   KI-Chat öffnen", b -> open(Page.CHAT)), y + 72);
-        addScrollWidget(button(x + cardW + 12, y + 72, cardW, 52, "◈   Design anpassen", b -> open(Page.DESIGN)), y + 72);
-        addScrollWidget(button(x, y + 136, cardW, 52, "⚙   Einstellungen", b -> open(Page.SETTINGS)), y + 136);
-        addScrollWidget(button(x + cardW + 12, y + 136, cardW, 52, "▣   Inventar-Integration", b -> open(Page.INVENTORY)), y + 136);
-        addLabel("TIPP", x + 8, y + 222);
-        addLabel("Rechts-Umschalt öffnet dieses Menü jederzeit.", x + 8, y + 242);
-        addLabel("Serverwissen bearbeitest du in config/hugo-smp-knowledge.json.", x + 8, y + 261);
+        addLabel("Dein Assistent für Minecraft und dokumentiertes Hugo-SMP-Wissen.", x + 8, y + 25);
+
+        int row1 = y + 66;
+        addScrollWidget(button(x, row1, cardW, 42, "✦   KI-Chat öffnen", b -> open(Page.CHAT)), row1);
+        int row2 = row1 + step;
+        int secondX = twoColumns ? x + cardW + 12 : x;
+        addScrollWidget(button(secondX, twoColumns ? row1 : row2, cardW, 42,
+                "◈   Design anpassen", b -> open(Page.DESIGN)), twoColumns ? row1 : row2);
+
+        int thirdY = twoColumns ? row2 : row2 + step;
+        addScrollWidget(button(x, thirdY, cardW, 42, "⚙   Einstellungen", b -> open(Page.SETTINGS)), thirdY);
+
+        int fourthY = twoColumns ? row2 : thirdY + step;
+        int fourthX = twoColumns ? secondX : x;
+        addScrollWidget(button(fourthX, fourthY, cardW, 42,
+                "▣   Inventar-Integration", b -> open(Page.INVENTORY)), fourthY);
+
+        int infoY = (twoColumns ? fourthY : fourthY) + 66;
+        addLabel("TIPP", x + 8, infoY);
+        addLabel("Rechts-Umschalt öffnet dieses Menü jederzeit.", x + 8, infoY + 20);
+        addLabel("Serverwissen: config/hugo-smp-knowledge.json", x + 8, infoY + 39);
     }
 
     private void initChat() {
         int x = contentX + 8;
-        int sendW = 72, micW = 78, gap = 8;
-        int inputW = Math.max(120, contentW - 32 - sendW - micW - gap * 2);
-        chatInput = new EditBox(font, x, composerY - 18, inputW, 22, Component.literal("Nachricht"));
-        chatInput.setMaxLength(2000);
-        chatInput.setBordered(false);
-        chatInput.setTextColor(UiPalette.text());
-        chatInput.setHint(Component.literal("Stelle eine Frage an deine Minecraft-KI …"));
-        addFixedWidget(chatInput);
-        addFixedWidget(button(x + inputW + gap, composerY - 18, sendW, 26, "Senden", b -> sendMessage()));
+        int available = contentW - 16;
 
-        micButton = button(x + inputW + gap + sendW + gap, composerY - 18, micW, 26,
-                VoiceCapture.isRecording() ? "Stop" : "Mikrofon", b -> toggleMicrophone());
-        addFixedWidget(micButton);
+        if (compactLayout() || available < 340) {
+            chatInput = new EditBox(font, x, composerY - 54, available, 22, Component.literal("Nachricht"));
+            chatInput.setMaxLength(2000);
+            chatInput.setBordered(false);
+            chatInput.setTextColor(UiPalette.text());
+            chatInput.setHint(Component.literal("Deine Frage …"));
+            addFixedWidget(chatInput);
+
+            int buttonY = composerY - 26;
+            int buttonGap = 8;
+            int sendWidth = Math.max(56, (available - buttonGap) / 2);
+            int micWidth = Math.max(56, available - sendWidth - buttonGap);
+            addFixedWidget(button(x, buttonY, sendWidth, 23, "Senden", b -> sendMessage()));
+            micButton = button(x + sendWidth + buttonGap, buttonY, micWidth, 23,
+                    VoiceCapture.isRecording() ? "Stop" : "Mikrofon", b -> toggleMicrophone());
+            addFixedWidget(micButton);
+        } else {
+            int sendW = 76, micW = 86, gap = 8;
+            int inputW = Math.max(80, available - sendW - micW - gap * 2);
+            chatInput = new EditBox(font, x, composerY - 18, inputW, 22, Component.literal("Nachricht"));
+            chatInput.setMaxLength(2000);
+            chatInput.setBordered(false);
+            chatInput.setTextColor(UiPalette.text());
+            chatInput.setHint(Component.literal("Stelle eine Frage an deine Minecraft-KI …"));
+            addFixedWidget(chatInput);
+            addFixedWidget(button(x + inputW + gap, composerY - 18, sendW, 26, "Senden", b -> sendMessage()));
+            micButton = button(x + inputW + gap + sendW + gap, composerY - 18, micW, 26,
+                    VoiceCapture.isRecording() ? "Stop" : "Mikrofon", b -> toggleMicrophone());
+            addFixedWidget(micButton);
+        }
 
         int top = contentStartY();
-        int actionW = 102;
-        addScrollWidget(button(contentX + contentW - actionW * 2 - 12, top, actionW, 26, "Neuer Chat", b -> {
-            ChatService.newChat();
-            scroll = 0;
-            status = "Neuer Chat gestartet.";
-            updateScrollBounds();
-        }), top);
-        addScrollWidget(button(contentX + contentW - actionW, top, actionW, 26, "Verlauf löschen", b -> {
-            ChatService.clearHistory();
-            scroll = 0;
-            status = "Chatverlauf gelöscht.";
-            updateScrollBounds();
-        }), top);
-        addLabel("Deine Unterhaltung", contentX + 8, top + 39);
+        int actionW = compactLayout() ? Math.max(74, (available - 8) / 2) : 102;
+        int actionY = top;
+        addScrollWidget(button(contentX + contentW - actionW * 2 - 8, actionY, actionW, 24,
+                "Neuer Chat", b -> {
+                    ChatService.newChat();
+                    scroll = 0;
+                    status = "Neuer Chat gestartet.";
+                    updateScrollBounds();
+                }), actionY);
+        addScrollWidget(button(contentX + contentW - actionW, actionY, actionW, 24,
+                "Verlauf löschen", b -> {
+                    ChatService.clearHistory();
+                    scroll = 0;
+                    status = "Chatverlauf gelöscht.";
+                    updateScrollBounds();
+                }), actionY);
+        addLabel("DEINE UNTERHALTUNG", contentX + 8, top + 36);
     }
 
     private void initDesign() {
-        int x = contentX + 8, y = contentStartY() + 8;
-        int gap = 10, cardW = (contentW - 28) / 2;
+        int x = contentX + 8;
+        int y = contentStartY() + 8;
+        int usableW = contentW - 16;
+        boolean twoColumns = usableW >= 460;
+        int gap = 10;
+        int columns = twoColumns ? 2 : 1;
+        int cardW = twoColumns ? (usableW - gap) / 2 : usableW;
         String[] themes = {"Dark Mode", "Minecraft Green", "Purple Neon", "Blue Ocean", "Minimal"};
+
         addLabel("DESIGN-VORLAGEN", x + 4, y);
         for (int i = 0; i < themes.length; i++) {
             String theme = themes[i];
-            int bx = x + (i % 2) * (cardW + gap);
-            int by = y + 22 + (i / 2) * 42;
+            int column = i % columns;
+            int row = i / columns;
+            int bx = x + column * (cardW + gap);
+            int by = y + 22 + row * 42;
             addScrollWidget(button(bx, by, cardW, 32, theme, b -> {
                 AssistantConfig.get().theme = theme;
                 AssistantConfig.get().accentColor = switch (theme) {
@@ -206,20 +290,19 @@ public final class AssistantScreen extends Screen {
             }), by);
         }
 
-        int colorY = y + 22 + 3 * 42 + 12;
+        int rows = (themes.length + columns - 1) / columns;
+        int colorY = y + 22 + rows * 42 + 14;
         addLabel("AKZENTFARBE (HEX)", x + 4, colorY);
-        accentInput = field(x, colorY + 15, Math.min(220, contentW - 150),
-                AssistantConfig.get().accentColor, "#55D68B");
-        addScrollWidget(button(x + Math.min(230, contentW - 140), colorY + 14, 120, 29,
-                "Anwenden", b -> applyAccent()), colorY + 14);
+        accentInput = field(x, colorY + 15, usableW, AssistantConfig.get().accentColor, "#55D68B");
 
-        int optionY = colorY + 64, half = (contentW - 20) / 2;
+        int optionY = colorY + 60;
         addLabel("OBERFLÄCHE", x + 4, optionY);
+        int half = (usableW - 10) / 2;
         addScrollWidget(toggle(x, optionY + 18, half, "Kompakt",
                 () -> AssistantConfig.get().compactChat, v -> AssistantConfig.get().compactChat = v), optionY + 18);
-        addScrollWidget(toggle(x + half + 10, optionY + 18, half, "Animationen",
+        addScrollWidget(toggle(x + half + 10, optionY + 18, usableW - half - 10, "Animationen",
                 () -> AssistantConfig.get().animations, v -> AssistantConfig.get().animations = v), optionY + 18);
-        addScrollWidget(button(x, optionY + 64, Math.min(230, contentW - 16), 32,
+        addScrollWidget(button(x, optionY + 62, Math.min(250, usableW), 32,
                 "Standarddesign zurücksetzen", b -> {
                     AssistantConfig.get().theme = "Minecraft Green";
                     AssistantConfig.get().accentColor = "#55D68B";
@@ -229,7 +312,9 @@ public final class AssistantScreen extends Screen {
                     AssistantConfig.save();
                     status = "Standarddesign wiederhergestellt.";
                     open(Page.DESIGN);
-                }), optionY + 64);
+                }), optionY + 62);
+        addScrollWidget(button(x, colorY + 15, Math.min(116, usableW), 22,
+                "Farbe anwenden", b -> applyAccent()), colorY + 15 + 24);
     }
 
     private void applyAccent() {
@@ -244,54 +329,90 @@ public final class AssistantScreen extends Screen {
 
     private void initSettings() {
         AssistantConfig.Data c = AssistantConfig.get();
-        int x = contentX + 8, w = contentW - 16, gap = 10, y = contentStartY() + 6;
-        int third = (w - gap * 2) / 3, half = (w - gap) / 2;
+        int x = contentX + 8;
+        int w = contentW - 16;
+        int y = contentStartY() + 6;
+        int gap = 8;
 
         addLabel("ALLGEMEIN", x + 4, y);
-        addScrollWidget(toggle(x, y + 18, third, "KI", () -> c.enabled, v -> c.enabled = v), y + 18);
-        addScrollWidget(toggle(x + third + gap, y + 18, third, "Verlauf", () -> c.saveHistory, v -> c.saveHistory = v), y + 18);
-        addScrollWidget(toggle(x + 2 * (third + gap), y + 18, third, "Inventar", () -> c.inventoryIcon, v -> c.inventoryIcon = v), y + 18);
+        y += 22;
+        boolean threeColumns = w >= 520;
+        if (threeColumns) {
+            int itemW = (w - gap * 2) / 3;
+            addScrollWidget(toggle(x, y, itemW, "KI", () -> c.enabled, v -> c.enabled = v), y);
+            addScrollWidget(toggle(x + itemW + gap, y, itemW, "Verlauf", () -> c.saveHistory, v -> c.saveHistory = v), y);
+            addScrollWidget(toggle(x + (itemW + gap) * 2, y, itemW, "Inventar", () -> c.inventoryIcon, v -> c.inventoryIcon = v), y);
+            y += 42;
+        } else {
+            addScrollWidget(toggle(x, y, w, "KI", () -> c.enabled, v -> c.enabled = v), y);
+            y += 36;
+            addScrollWidget(toggle(x, y, w, "Chatverlauf speichern", () -> c.saveHistory, v -> c.saveHistory = v), y);
+            y += 36;
+            addScrollWidget(toggle(x, y, w, "Inventar-Button", () -> c.inventoryIcon, v -> c.inventoryIcon = v), y);
+            y += 42;
+        }
 
-        int apiY = y + 68;
-        addLabel("KI-ANBINDUNG", x + 4, apiY);
-        addLabel("API-ENDPOINT", x + 4, apiY + 22);
-        endpointInput = field(x, apiY + 36, w, c.endpoint, "https://api.openai.com/v1/chat/completions");
+        addLabel("KI-ANBINDUNG", x + 4, y);
+        y += 22;
+        addLabel("API-ENDPOINT", x + 4, y);
+        endpointInput = field(x, y + 14, w, c.endpoint, "https://api.openai.com/v1/chat/completions");
+        y += 50;
 
-        int modelY = apiY + 76;
-        addLabel("MODELL", x + 4, modelY);
-        addLabel("API-SCHLÜSSEL", x + half + gap + 4, modelY);
-        modelInput = field(x, modelY + 14, half, c.model, "Modellname");
-        keyInput = field(x + half + gap, modelY + 14, half, "", "API-Key neu eingeben");
+        addLabel("MODELL", x + 4, y);
+        modelInput = field(x, y + 14, w, c.model, "gpt-4o-mini");
+        y += 50;
 
-        int languageY = modelY + 58;
-        addLabel("SPRACHE & ANTWORTSTIL", x + 4, languageY);
-        addLabel("SPRACHE", x + 4, languageY + 22);
-        addLabel("ANTWORTSTIL", x + half + gap + 4, languageY + 22);
-        languageInput = field(x, languageY + 36, half, c.language, "Deutsch");
-        styleInput = field(x + half + gap, languageY + 36, half, c.answerStyle, "Freundlich und verständlich");
+        addLabel("API-SCHLÜSSEL", x + 4, y);
+        keyInput = field(x, y + 14, w, "", "API-Key neu eingeben (leer = unverändert)");
+        y += 52;
 
-        int voiceY = languageY + 80;
-        addLabel("SPRACHFUNKTIONEN", x + 4, voiceY);
-        addScrollWidget(toggle(x, voiceY + 18, half, "Mikrofon",
-                () -> c.microphoneEnabled, v -> c.microphoneEnabled = v), voiceY + 18);
-        addScrollWidget(toggle(x + half + gap, voiceY + 18, half, "Sprachausgabe",
-                () -> c.speechOutput, v -> c.speechOutput = v), voiceY + 18);
+        addLabel("SPRACHE", x + 4, y);
+        languageInput = field(x, y + 14, w, c.language, "Deutsch");
+        y += 50;
 
-        int sttY = voiceY + 66;
-        addLabel("SPRACHERKENNUNG-ENDPOINT", x + 4, sttY);
-        sttInput = field(x, sttY + 14, w, c.speechToTextEndpoint, "https://api.openai.com/v1/audio/transcriptions");
-        addLabel("TRANSKRIPTIONSMODELL", x + 4, sttY + 48);
-        sttModelInput = field(x, sttY + 62, half, c.speechToTextModel, "whisper-1");
+        addLabel("ANTWORTSTIL", x + 4, y);
+        styleInput = field(x, y + 14, w, c.answerStyle, "Freundlich und verständlich");
+        y += 52;
 
-        int ttsY = sttY + 104;
-        addLabel("SPRACHAUSGABE-ENDPOINT", x + 4, ttsY);
-        ttsInput = field(x, ttsY + 14, w, c.textToSpeechEndpoint, "https://api.openai.com/v1/audio/speech");
-        addLabel("SPRACHAUSGABEMODELL", x + 4, ttsY + 48);
-        ttsModelInput = field(x, ttsY + 62, half, c.textToSpeechModel, "gpt-4o-mini-tts");
+        addLabel("SPRACHFUNKTIONEN", x + 4, y);
+        y += 22;
+        if (w >= 360) {
+            int half = (w - gap) / 2;
+            addScrollWidget(toggle(x, y, half, "Mikrofon", () -> c.microphoneEnabled,
+                    v -> c.microphoneEnabled = v), y);
+            addScrollWidget(toggle(x + half + gap, y, w - half - gap, "Sprachausgabe",
+                    () -> c.speechOutput, v -> c.speechOutput = v), y);
+            y += 42;
+        } else {
+            addScrollWidget(toggle(x, y, w, "Mikrofon", () -> c.microphoneEnabled,
+                    v -> c.microphoneEnabled = v), y);
+            y += 36;
+            addScrollWidget(toggle(x, y, w, "Sprachausgabe", () -> c.speechOutput,
+                    v -> c.speechOutput = v), y);
+            y += 42;
+        }
 
-        int saveY = ttsY + 104;
-        addScrollWidget(button(x, saveY, Math.min(230, w), 34, "Einstellungen speichern", b -> saveSettings()), saveY);
-        addLabel("API-Schlüssel bleiben lokal auf deinem Gerät.", x + 4, saveY + 48);
+        addLabel("SPRACHERKENNUNG-ENDPOINT", x + 4, y);
+        sttInput = field(x, y + 14, w, c.speechToTextEndpoint,
+                "https://api.openai.com/v1/audio/transcriptions");
+        y += 50;
+
+        addLabel("TRANSKRIPTIONSMODELL", x + 4, y);
+        sttModelInput = field(x, y + 14, w, c.speechToTextModel, "whisper-1");
+        y += 50;
+
+        addLabel("SPRACHAUSGABE-ENDPOINT", x + 4, y);
+        ttsInput = field(x, y + 14, w, c.textToSpeechEndpoint,
+                "https://api.openai.com/v1/audio/speech");
+        y += 50;
+
+        addLabel("SPRACHAUSGABEMODELL", x + 4, y);
+        ttsModelInput = field(x, y + 14, w, c.textToSpeechModel, "gpt-4o-mini-tts");
+        y += 60;
+
+        addScrollWidget(button(x, y, Math.min(250, w), 34,
+                "Einstellungen speichern", b -> saveSettings()), y);
+        addLabel("Dein API-Schlüssel bleibt lokal auf deinem Gerät.", x + 4, y + 48);
     }
 
     private void saveSettings() {
@@ -309,6 +430,7 @@ public final class AssistantScreen extends Screen {
         c.speechToTextModel = sttModelInput.getValue().trim();
         c.textToSpeechEndpoint = ttsInput.getValue().trim();
         c.textToSpeechModel = ttsModelInput.getValue().trim();
+
         if (!keyInput.getValue().isBlank() && !AssistantConfig.saveApiKey(keyInput.getValue())) {
             status = "API-Key konnte lokal nicht gespeichert werden.";
             return;
@@ -319,13 +441,15 @@ public final class AssistantScreen extends Screen {
     }
 
     private void initInventory() {
-        int x = contentX + 8, y = contentStartY() + 16, cardW = Math.min(440, contentW - 16);
+        int x = contentX + 8;
+        int y = contentStartY() + 16;
+        int w = contentW - 16;
         addLabel("INVENTAR-SCHNELLZUGRIFF", x + 4, y);
-        addLabel("Ein großer KI-Button erscheint links neben den Rüstungsslots.", x + 4, y + 24);
-        addScrollWidget(toggle(x, y + 54, cardW, "Inventar",
+        addLabel("Der große KI-Button sitzt direkt neben den Rüstungsslots.", x + 4, y + 24);
+        addScrollWidget(toggle(x, y + 54, Math.min(360, w), "Inventar-Button",
                 () -> AssistantConfig.get().inventoryIcon, v -> AssistantConfig.get().inventoryIcon = v), y + 54);
-        addLabel("VORSCHAU", x + 4, y + 108);
-        addLabel("Beim Anklicken öffnet sich der Chat direkt über dem Inventar.", x + 4, y + 188);
+        addLabel("Klicke im normalen Spielerinventar auf AI / CHAT / ÖFFNEN.", x + 4, y + 110);
+        addLabel("Der Button öffnet den Chat direkt über dem Inventar.", x + 4, y + 130);
     }
 
     private void sendMessage() {
@@ -353,6 +477,7 @@ public final class AssistantScreen extends Screen {
             }
             return;
         }
+
         VoiceCapture.stopAndTranscribe(transcript -> Minecraft.getInstance().execute(() -> {
             if (transcript == null || transcript.isBlank()) {
                 status = "Keine Sprache erkannt oder Transkription nicht verfügbar.";
@@ -360,7 +485,7 @@ public final class AssistantScreen extends Screen {
                 chatInput.setValue(transcript);
                 sendMessage();
             }
-            micButton.setMessage(Component.literal("Mikrofon"));
+            if (micButton != null) micButton.setMessage(Component.literal("Mikrofon"));
         }));
         status = "Aufnahme wird beendet und übertragen …";
         micButton.setMessage(Component.literal("Mikrofon"));
@@ -393,133 +518,166 @@ public final class AssistantScreen extends Screen {
     private void drawFrame(GuiGraphics g) {
         UiPalette.rounded(g, panelX + 5, panelY + 7, panelW, panelH, 18, 0x72000000);
         UiPalette.roundedBorder(g, panelX, panelY, panelW, panelH, 18, 0xB66D8AA2, 0xF5141D2D);
-        UiPalette.rounded(g, panelX + 2, panelY + 2, railW, panelH - 4, 16, UiPalette.rail());
-        g.fillGradient(panelX + railW, panelY + 7, panelX + panelW - 7, panelY + panelH - 7,
-                UiPalette.rail(), UiPalette.background());
-        g.fill(panelX + railW, panelY + 60, panelX + panelW - 2, panelY + 61, 0x465F7790);
-        g.fill(panelX + railW, panelY + panelH - 39, panelX + panelW - 2, panelY + panelH - 38, 0x465F7790);
 
-        UiPalette.rounded(g, panelX + 17, panelY + 20, railW - 34, 48, 12, 0x3DFFFFFF);
-        g.drawString(font, "HUGO", panelX + 29, panelY + 27, 0xFF49C7E4);
-        g.drawString(font, "AI", panelX + 72, panelY + 27, 0xFFBE91FF);
-        g.drawString(font, "ASSISTANT", panelX + 29, panelY + 45, UiPalette.muted());
-        g.drawString(font, "NAVIGATION", panelX + 22, panelY + 91, 0xFF8297B0);
-        drawRailItem(g, Page.HOME, "Übersicht", 110);
-        drawRailItem(g, Page.CHAT, "KI-Chat", 151);
-        drawRailItem(g, Page.DESIGN, "Design", 192);
-        drawRailItem(g, Page.SETTINGS, "Einstellungen", 233);
-        drawRailItem(g, Page.INVENTORY, "Inventar", 274);
-        g.drawString(font, "FABRIC  •  1.21.11", panelX + 22, panelY + panelH - 61, 0xFF8193A7);
-        g.drawString(font, "HUGO SMP", panelX + 22, panelY + panelH - 45, UiPalette.muted());
+        if (compactLayout()) {
+            UiPalette.rounded(g, panelX + 3, panelY + 3, panelW - 6, 74, 12, 0x4A283D58);
+            g.drawString(font, pageTitle().toUpperCase(), panelX + 12, panelY + 9, UiPalette.text());
+            g.drawString(font, "HUGO SMP  •  AI ASSISTANT", panelX + 12, panelY + 21, UiPalette.muted());
+            drawCompactNavigation(g);
+            g.drawString(font, pageSubtitle(), contentX + 4, panelY + 61, UiPalette.muted());
+            int closeX = panelX + panelW - 29;
+            UiPalette.rounded(g, closeX, panelY + 7, 18, 18, 6, 0x4AFFFFFF);
+            g.drawCenteredString(font, "×", closeX + 9, panelY + 10, UiPalette.text());
+        } else {
+            UiPalette.rounded(g, panelX + 2, panelY + 2, railW, panelH - 4, 16, UiPalette.rail());
+            g.fillGradient(panelX + railW, panelY + 7, panelX + panelW - 7, panelY + panelH - 7,
+                    UiPalette.rail(), UiPalette.background());
+            g.fill(panelX + railW, panelY + 60, panelX + panelW - 2, panelY + 61, 0x465F7790);
+            g.fill(panelX + railW, panelY + panelH - 39,
+                    panelX + panelW - 2, panelY + panelH - 38, 0x465F7790);
 
-        g.drawString(font, pageTitle().toUpperCase(), contentX + 6, panelY + 18, UiPalette.text());
-        g.drawString(font, "DEIN MINECRAFT-KI-ASSISTENT", contentX + 6, panelY + 37, UiPalette.muted());
-        drawTopTabs(g);
-        int closeX = panelX + panelW - 37;
-        UiPalette.rounded(g, closeX, panelY + 17, 22, 22, 7, 0x4AFFFFFF);
-        g.drawCenteredString(font, "×", closeX + 11, panelY + 21, UiPalette.text());
-        g.drawString(font, pageSubtitle(), contentX + 6, panelY + 83, UiPalette.muted());
+            UiPalette.rounded(g, panelX + 17, panelY + 20, railW - 34, 48, 12, 0x3DFFFFFF);
+            g.drawString(font, "HUGO", panelX + 29, panelY + 27, 0xFF49C7E4);
+            g.drawString(font, "AI", panelX + 72, panelY + 27, 0xFFBE91FF);
+            g.drawString(font, "ASSISTANT", panelX + 29, panelY + 45, UiPalette.muted());
+            g.drawString(font, "NAVIGATION", panelX + 22, panelY + 91, 0xFF8297B0);
+            drawRailItem(g, Page.HOME, "Übersicht", 110);
+            drawRailItem(g, Page.CHAT, "KI-Chat", 151);
+            drawRailItem(g, Page.DESIGN, "Design", 192);
+            drawRailItem(g, Page.SETTINGS, "Einstellungen", 233);
+            drawRailItem(g, Page.INVENTORY, "Inventar", 274);
+            g.drawString(font, "FABRIC  •  1.21.11", panelX + 22, panelY + panelH - 61, 0xFF8193A7);
+            g.drawString(font, "HUGO SMP", panelX + 22, panelY + panelH - 45, UiPalette.muted());
+
+            g.drawString(font, pageTitle().toUpperCase(), contentX + 6, panelY + 18, UiPalette.text());
+            g.drawString(font, "DEIN MINECRAFT-KI-ASSISTENT", contentX + 6, panelY + 37, UiPalette.muted());
+            int closeX = panelX + panelW - 37;
+            UiPalette.rounded(g, closeX, panelY + 17, 22, 22, 7, 0x4AFFFFFF);
+            g.drawCenteredString(font, "×", closeX + 11, panelY + 21, UiPalette.text());
+            g.drawString(font, pageSubtitle(), contentX + 6, panelY + 83, UiPalette.muted());
+        }
+
+        g.fill(panelX + 1, panelY + panelH - 25, panelX + panelW - 1,
+                panelY + panelH - 24, 0x465F7790);
     }
 
-    private void drawRailItem(GuiGraphics g, Page item, String name, int relY) {
-        int x = panelX + 12, y = panelY + relY, w = railW - 24;
+    private void drawRailItem(GuiGraphics g, Page item, String text, int relativeY) {
+        int x = panelX + 12;
+        int y = panelY + relativeY;
+        int w = railW - 24;
         if (page == item) {
             UiPalette.rounded(g, x, y - 5, w, 30, 8, 0x8B33485E);
             UiPalette.rounded(g, x, y - 5, 3, 30, 2, UiPalette.accent());
         }
-        g.drawString(font, name, x + 15, y + 4, page == item ? UiPalette.text() : UiPalette.muted());
+        g.drawString(font, text, x + 12, y + 4, page == item ? UiPalette.text() : UiPalette.muted());
     }
 
-    private void drawTopTabs(GuiGraphics g) {
-        String[] tabs = {"Start", "KI-Chat", "Design", "Einstellungen", "Inventar"};
+    private void drawCompactNavigation(GuiGraphics g) {
+        String[] names = {"Start", "Chat", "Design", "Setup", "Inv."};
         Page[] pages = {Page.HOME, Page.CHAT, Page.DESIGN, Page.SETTINGS, Page.INVENTORY};
-        int[] widths = {56, 70, 58, 104, 70};
-        int x = contentX + 6, y = panelY + 50;
-        for (int i = 0; i < tabs.length; i++) {
-            if (page == pages[i]) {
-                UiPalette.rounded(g, x - 7, y - 5, widths[i] + 14, 27, 8, 0x613D5D78);
-                UiPalette.rounded(g, x - 5, y + 19, widths[i] + 10, 2, 1, UiPalette.accent());
-            }
-            g.drawString(font, tabs[i], x, y + 3, page == pages[i] ? UiPalette.text() : UiPalette.muted());
-            x += widths[i] + 15;
+        int gap = 3;
+        int totalW = panelW - 20;
+        int itemW = (totalW - gap * 4) / 5;
+        int x = panelX + 10;
+        int y = panelY + 34;
+        for (int i = 0; i < names.length; i++) {
+            UiPalette.rounded(g, x, y, itemW, 20, 6, page == pages[i] ? 0xAA48617C : 0x65415269);
+            g.drawCenteredString(font, names[i], x + itemW / 2, y + 6,
+                    page == pages[i] ? UiPalette.text() : UiPalette.muted());
+            x += itemW + gap;
         }
     }
 
     private void drawPage(GuiGraphics g) {
-        int x = contentX + 8, y = contentStartY();
+        int x = contentX + 8;
+        int y = contentStartY();
+
         if (page == Page.HOME) {
             UiPalette.rounded(g, x, y + 2 - scroll, contentW - 16, 54, 12, 0x6B1A3548);
             UiPalette.rounded(g, x + 8, y + 12 - scroll, 3, 34, 2, UiPalette.accent());
         } else if (page == Page.CHAT) {
             drawChatMessages(g);
         } else if (page == Page.DESIGN) {
-            int py = y + 300 - scroll, half = (contentW - 48) / 2;
-            UiPalette.rounded(g, x, py, contentW - 16, 92, 12, 0x98303A54);
-            UiPalette.rounded(g, x + 13, py + 18, half, 58, 9, UiPalette.assistantBubble());
-            UiPalette.rounded(g, x + 22 + half, py + 18, half, 58, 9, UiPalette.userBubble());
-            g.drawString(font, "MINECRAFT KI", x + 24, py + 27, UiPalette.accent());
-            g.drawString(font, "Hallo! Wobei kann ich helfen?", x + 24, py + 47, UiPalette.text());
-            g.drawString(font, "DU", x + 33 + half, py + 27, 0xFFC9F4DC);
-            g.drawString(font, "Wie funktioniert Redstone?", x + 33 + half, py + 47, UiPalette.text());
+            int previewY = y + 330 - scroll;
+            int previewW = contentW - 32;
+            int half = (previewW - 24) / 2;
+            UiPalette.rounded(g, x, previewY, previewW, 92, 12, 0x98303A54);
+            UiPalette.rounded(g, x + 12, previewY + 18, half, 58, 9, UiPalette.assistantBubble());
+            UiPalette.rounded(g, x + 24 + half, previewY + 18, half, 58, 9, UiPalette.userBubble());
+            g.drawString(font, "MINECRAFT KI", x + 22, previewY + 27, UiPalette.accent());
+            g.drawString(font, "Hallo! Wobei kann ich helfen?", x + 22, previewY + 47, UiPalette.text());
+            g.drawString(font, "DU", x + 34 + half, previewY + 27, 0xFFC9F4DC);
+            g.drawString(font, "Wie funktioniert Redstone?", x + 34 + half, previewY + 47, UiPalette.text());
         } else if (page == Page.SETTINGS) {
-            UiPalette.rounded(g, x, y + 62 - scroll, contentW - 16, 148, 12, 0x321D3047);
-            UiPalette.rounded(g, x, y + 210 - scroll, contentW - 16, 124, 12, 0x321D3047);
-            UiPalette.rounded(g, x, y + 334 - scroll, contentW - 16, 280, 12, 0x321D3047);
+            UiPalette.rounded(g, x, y + 58 - scroll, contentW - 16, 230, 12, 0x321D3047);
+            UiPalette.rounded(g, x, y + 288 - scroll, contentW - 16, 260, 12, 0x321D3047);
+            UiPalette.rounded(g, x, y + 548 - scroll, contentW - 16, 270, 12, 0x321D3047);
         } else if (page == Page.INVENTORY) {
-            int py = y + 116 - scroll;
+            int previewY = y + 116 - scroll;
             UiPalette.rounded(g, x, viewTop + 4, contentW - 16, 235, 13, 0x6A1D3348);
-            UiPalette.roundedBorder(g, x + 18, py, 62, 92, 12, 0xA77BB2D2, 0xE92B4663);
-            g.drawCenteredString(font, "AI", x + 49, py + 22, UiPalette.accent());
-            g.drawCenteredString(font, "CHAT", x + 49, py + 48, UiPalette.text());
-            g.drawCenteredString(font, "ÖFFNEN", x + 49, py + 65, UiPalette.muted());
-            g.drawString(font, "GROSSER INVENTAR-BUTTON", x + 98, py + 18, UiPalette.text());
-            g.drawString(font, "Direkt links neben den Rüstungsslots.", x + 98, py + 38, UiPalette.muted());
-            g.drawString(font, "Beim Anklicken öffnet sich der Chat.", x + 98, py + 54, UiPalette.muted());
+            UiPalette.roundedBorder(g, x + 18, previewY, 62, 92, 12, 0xA77BB2D2, 0xE92B4663);
+            g.drawCenteredString(font, "AI", x + 49, previewY + 22, UiPalette.accent());
+            g.drawCenteredString(font, "CHAT", x + 49, previewY + 48, UiPalette.text());
+            g.drawCenteredString(font, "ÖFFNEN", x + 49, previewY + 65, UiPalette.muted());
+            g.drawString(font, "GROSSER INVENTAR-BUTTON", x + 98, previewY + 18, UiPalette.text());
+            g.drawString(font, "Direkt links neben den Rüstungsslots.", x + 98, previewY + 38, UiPalette.muted());
+            g.drawString(font, "Beim Anklicken öffnet sich der Chat.", x + 98, previewY + 54, UiPalette.muted());
         }
 
         for (Label label : labels) {
-            int ly = label.y() - scroll;
-            if (ly >= viewTop - 14 && ly <= viewBottom) {
-                g.drawString(font, label.text(), label.x(), ly, UiPalette.muted());
+            int labelY = label.y() - scroll;
+            if (labelY >= viewTop - 14 && labelY <= viewBottom) {
+                g.drawString(font, label.text(), label.x(), labelY, UiPalette.muted());
             }
         }
     }
 
     private void drawChatMessages(GuiGraphics g) {
-        int bottom = panelY + panelH - 104;
-        int x = contentX + 8, y = viewTop + 42 - scroll;
-        int maxW = contentW - 48;
+        int x = contentX + 8;
+        int y = viewTop + 42 - scroll;
+        int bottom = chatViewportBottom();
+        int maxWidth = Math.max(80, contentW - 48);
+
         g.enableScissor(contentX + 4, viewTop + 34, contentX + contentW - 6, bottom);
         List<ChatService.Message> messages = ChatService.messages();
-        for (ChatService.Message message : messages) {
-            boolean user = "user".equals(message.role);
-            int bw = user ? maxW - 28 : maxW;
-            int bx = user ? x + 28 : x;
-            List<FormattedCharSequence> lines = font.split(Component.literal(message.content), bw - 22);
-            int bh = Math.max(45, lines.size() * 12 + 30);
-            UiPalette.rounded(g, bx, y, bw, bh, 10, user ? UiPalette.userBubble() : UiPalette.assistantBubble());
-            g.drawString(font, user ? "DU" : "MINECRAFT KI", bx + 11, y + 7,
-                    user ? 0xFFC9F4DC : UiPalette.accent());
-            int ly = y + 21;
-            for (FormattedCharSequence line : lines) {
-                g.drawString(font, line, bx + 11, ly, UiPalette.text());
-                ly += 12;
-            }
-            y += bh + 8;
-        }
-        if (ChatService.isLoading()) {
-            UiPalette.rounded(g, x, y, Math.min(maxW, 190), 32, 9, UiPalette.panelSoft());
-            g.drawString(font, "KI antwortet …", x + 12, y + 11, UiPalette.accent());
-        } else if (messages.isEmpty()) {
-            UiPalette.rounded(g, x, y, maxW, 64, 10, UiPalette.assistantBubble());
+
+        if (messages.isEmpty()) {
+            UiPalette.rounded(g, x, y, maxWidth, 64, 10, UiPalette.assistantBubble());
             g.drawString(font, "Hallo! Ich kann dir bei Minecraft helfen.", x + 12, y + 14, UiPalette.text());
             g.drawString(font, "Zu Hugo SMP nutze ich nur bestätigte Server-Informationen.", x + 12, y + 34, UiPalette.muted());
+        }
+
+        for (ChatService.Message message : messages) {
+            boolean user = "user".equals(message.role);
+            int bubbleW = user ? maxWidth - 24 : maxWidth;
+            int bubbleX = user ? x + 24 : x;
+            List<FormattedCharSequence> lines = font.split(Component.literal(message.content),
+                    Math.max(60, bubbleW - 22));
+            int bubbleH = Math.max(45, lines.size() * 12 + 30);
+
+            UiPalette.rounded(g, bubbleX, y, bubbleW, bubbleH, 10,
+                    user ? UiPalette.userBubble() : UiPalette.assistantBubble());
+            g.drawString(font, user ? "DU" : "MINECRAFT KI", bubbleX + 11, y + 7,
+                    user ? 0xFFC9F4DC : UiPalette.accent());
+            int lineY = y + 21;
+            for (FormattedCharSequence line : lines) {
+                g.drawString(font, line, bubbleX + 11, lineY, UiPalette.text());
+                lineY += 12;
+            }
+            y += bubbleH + 8;
+        }
+
+        if (ChatService.isLoading()) {
+            UiPalette.rounded(g, x, y, Math.min(maxWidth, 190), 32, 9, UiPalette.panelSoft());
+            g.drawString(font, "KI antwortet …", x + 12, y + 11, UiPalette.accent());
         }
         g.disableScissor();
     }
 
     private void updateWidgetPositions() {
-        for (Pos pos : scrollWidgets) pos.widget().setY(pos.y() - scroll);
+        for (Pos pos : scrollWidgets) {
+            pos.widget().setY(pos.y() - scroll);
+        }
     }
 
     private void drawInputBackgrounds(GuiGraphics g) {
@@ -533,29 +691,41 @@ public final class AssistantScreen extends Screen {
 
     private void drawScrollBar(GuiGraphics g) {
         if (maxScroll <= 0) return;
-        int x = panelX + panelW - 11, trackH = viewBottom - viewTop;
-        int thumbH = Math.max(28, (int) ((float) viewportHeight() / contentHeight() * trackH));
-        int thumbY = viewTop + (int) ((float) scroll / maxScroll * (trackH - thumbH));
-        UiPalette.rounded(g, x, viewTop, 3, trackH, 2, 0x355D7897);
-        UiPalette.rounded(g, x - 1, thumbY, 5, thumbH, 2, 0xB981A5C4);
+        int bottom = page == Page.CHAT ? chatViewportBottom() : viewBottom;
+        int trackHeight = Math.max(20, bottom - viewTop);
+        int x = panelX + panelW - 9;
+        int thumbHeight = Math.max(22, (int) ((float) viewportHeight() / contentHeight() * trackHeight));
+        int thumbY = viewTop + (int) ((float) scroll / maxScroll * (trackHeight - thumbHeight));
+        UiPalette.rounded(g, x, viewTop, 3, trackHeight, 2, 0x355D7897);
+        UiPalette.rounded(g, x - 1, thumbY, 5, thumbHeight, 2, 0xB981A5C4);
     }
 
-    private int navHit(double mx, double my) {
-        int closeX = panelX + panelW - 37;
-        if (mx >= closeX && mx <= closeX + 22 && my >= panelY + 17 && my <= panelY + 39) return -2;
-
-        int[] widths = {56, 70, 58, 104, 70};
-        int x = contentX + 6, y = panelY + 45;
-        for (int i = 0; i < widths.length; i++) {
-            if (mx >= x - 7 && mx <= x + widths[i] + 7 && my >= y && my <= y + 30) return i;
-            x += widths[i] + 15;
+    private int navHit(double mouseX, double mouseY) {
+        if (compactLayout()) {
+            int gap = 3;
+            int totalW = panelW - 20;
+            int itemW = (totalW - gap * 4) / 5;
+            int y = panelY + 34;
+            if (mouseY >= y && mouseY <= y + 20) {
+                int index = (int) ((mouseX - (panelX + 10)) / (itemW + gap));
+                return index >= 0 && index < 5 ? index : -1;
+            }
+        } else {
+            int railX = panelX + 12;
+            int railButtonWidth = railW - 24;
+            int[] ys = {panelY + 105, panelY + 146, panelY + 187, panelY + 228, panelY + 269};
+            for (int i = 0; i < ys.length; i++) {
+                if (mouseX >= railX && mouseX <= railX + railButtonWidth
+                        && mouseY >= ys[i] && mouseY <= ys[i] + 30) return i;
+            }
         }
 
-        int rx = panelX + 12, rw = railW - 24;
-        int[] ys = {panelY + 105, panelY + 146, panelY + 187, panelY + 228, panelY + 269};
-        for (int i = 0; i < ys.length; i++) {
-            if (mx >= rx && mx <= rx + rw && my >= ys[i] && my <= ys[i] + 30) return i;
-        }
+        int closeX = panelX + panelW - (compactLayout() ? 29 : 37);
+        int closeY = panelY + (compactLayout() ? 7 : 17);
+        int closeSize = compactLayout() ? 18 : 22;
+        if (mouseX >= closeX && mouseX <= closeX + closeSize
+                && mouseY >= closeY && mouseY <= closeY + closeSize) return -2;
+
         return -1;
     }
 
@@ -564,16 +734,27 @@ public final class AssistantScreen extends Screen {
         if (index >= 0 && index < pages.length) open(pages[index]);
     }
 
+    private void open(Page target) {
+        Minecraft.getInstance().setScreen(new AssistantScreen(target, parent));
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubleClick) {
         if (click.button() == 0) {
             int nav = navHit(click.x(), click.y());
-            if (nav == -2) { onClose(); return true; }
-            if (nav >= 0) { navigate(nav); return true; }
+            if (nav == -2) {
+                onClose();
+                return true;
+            }
+            if (nav >= 0) {
+                navigate(nav);
+                return true;
+            }
 
-            boolean chatComposer = page == Page.CHAT && click.y() >= composerY - 24
-                    && click.y() <= panelY + panelH - 8 && click.x() >= contentX
-                    && click.x() <= contentX + contentW;
+            boolean chatComposer = page == Page.CHAT
+                    && click.y() >= composerY - (compactLayout() ? 60 : 24)
+                    && click.y() <= panelY + panelH - 6
+                    && click.x() >= contentX && click.x() <= contentX + contentW;
             boolean body = click.x() >= contentX && click.x() <= contentX + contentW
                     && click.y() >= viewTop - 4 && click.y() <= viewBottom;
             if (!body && !chatComposer) return true;
@@ -583,9 +764,9 @@ public final class AssistantScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        int end = page == Page.CHAT ? panelY + panelH - 105 : viewBottom;
-        if (mouseX >= contentX && mouseX <= contentX + contentW && mouseY >= viewTop
-                && mouseY <= end && maxScroll > 0) {
+        int bottom = page == Page.CHAT ? chatViewportBottom() : viewBottom;
+        if (mouseX >= contentX && mouseX <= contentX + contentW
+                && mouseY >= viewTop && mouseY <= bottom && maxScroll > 0) {
             scroll = Math.max(0, Math.min(maxScroll, scroll - (int) Math.round(verticalAmount * 34)));
             updateWidgetPositions();
             return true;
@@ -595,7 +776,8 @@ public final class AssistantScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (page == Page.CHAT && event.key() == GLFW.GLFW_KEY_ENTER && chatInput != null && chatInput.isFocused()) {
+        if (page == Page.CHAT && event.key() == GLFW.GLFW_KEY_ENTER
+                && chatInput != null && chatInput.isFocused()) {
             sendMessage();
             return true;
         }
@@ -610,7 +792,7 @@ public final class AssistantScreen extends Screen {
         updateScrollBounds();
         updateWidgetPositions();
 
-        int clipBottom = page == Page.CHAT ? panelY + panelH - 7 : viewBottom;
+        int clipBottom = page == Page.CHAT ? panelY + panelH - 6 : viewBottom;
         g.enableScissor(contentX, viewTop - 4, contentX + contentW, clipBottom);
         drawPage(g);
         drawInputBackgrounds(g);
@@ -619,14 +801,16 @@ public final class AssistantScreen extends Screen {
         drawScrollBar(g);
 
         if (!status.isBlank()) {
-            UiPalette.rounded(g, contentX + 8, panelY + panelH - 33,
-                    Math.min(contentW - 20, font.width(status) + 22), 22, 7, 0xD52C4055);
-            g.drawString(font, status, contentX + 18, panelY + panelH - 27, UiPalette.accent());
+            UiPalette.rounded(g, contentX + 8, panelY + panelH - 23,
+                    Math.min(contentW - 20, font.width(status) + 22), 18, 6, 0xD52C4055);
+            g.drawString(font, status, contentX + 18, panelY + panelH - 18, UiPalette.accent());
         } else {
-            g.drawString(font, "Links: Auswählen  •  Mausrad: Scrollen",
-                    contentX + 8, panelY + panelH - 25, 0xFF8495AA);
+            g.drawString(font, "Mausrad: Scrollen", contentX + 8,
+                    panelY + panelH - 18, 0xFF8495AA);
         }
-        g.drawString(font, "HUGO AI  •  FABRIC", panelX + 19, panelY + panelH - 25, 0xFF8797AA);
+        if (!compactLayout()) {
+            g.drawString(font, "HUGO AI  •  FABRIC", panelX + 19, panelY + panelH - 18, 0xFF8797AA);
+        }
     }
 
     @Override
@@ -634,5 +818,7 @@ public final class AssistantScreen extends Screen {
         Minecraft.getInstance().setScreen(parent);
     }
 
-    private static String onOff(boolean enabled) { return enabled ? "An" : "Aus"; }
+    private static String onOff(boolean enabled) {
+        return enabled ? "An" : "Aus";
+    }
 }
