@@ -564,10 +564,6 @@ public final class AssistantScreen extends Screen {
         if (index >= 0 && index < pages.length) open(pages[index]);
     }
 
-    private void open(Page target) {
-        Minecraft.getInstance().setScreen(new AssistantScreen(target, parent));
-    }
-
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubleClick) {
         if (click.button() == 0) {
