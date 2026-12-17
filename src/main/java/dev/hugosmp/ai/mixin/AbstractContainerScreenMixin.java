@@ -24,18 +24,22 @@ public abstract class AbstractContainerScreenMixin {
 
  @Inject(method = "render", at = @At("TAIL"))
  private void hugoAi$renderInventoryAssistant(GuiGraphics g, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-  if (!(this instanceof InventoryScreen) || !AssistantConfig.get().enabled || !AssistantConfig.get().inventoryIcon) return;
+  if (!(((Object) this) instanceof InventoryScreen) || !AssistantConfig.get().enabled || !AssistantConfig.get().inventoryIcon) return;
   int x = hugoAi$iconX(), y = hugoAi$iconY();
   g.fill(x - 2, y - 2, x + 20, y + 20, 0xD9000000); g.fill(x, y, x + 18, y + 18, UiPalette.panel());
   g.fill(x + 1, y + 1, x + 17, y + 3, UiPalette.accent());
   g.drawCenteredString(Minecraft.getInstance().font, Component.literal("✦"), x + 9, y + 5, UiPalette.accent());
-  if (mouseX >= x - 2 && mouseX <= x + 20 && mouseY >= y - 2 && mouseY <= y + 20)
-   g.renderTooltip(Minecraft.getInstance().font, Component.literal("Minecraft KI öffnen"), mouseX, mouseY);
+  if (mouseX >= x - 2 && mouseX <= x + 20 && mouseY >= y - 2 && mouseY <= y + 20) {
+   int tx = Math.min(mouseX + 10, Minecraft.getInstance().getWindow().getGuiScaledWidth() - 132);
+   int ty = Math.min(mouseY + 10, Minecraft.getInstance().getWindow().getGuiScaledHeight() - 24);
+   g.fill(tx, ty, tx + 128, ty + 18, 0xF0101512);
+   g.drawString(Minecraft.getInstance().font, Component.literal("Minecraft KI öffnen"), tx + 4, ty + 5, UiPalette.text());
+  }
  }
 
  @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
  private void hugoAi$openAssistant(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
-  if (!(this instanceof InventoryScreen) || button != 0 || !AssistantConfig.get().enabled || !AssistantConfig.get().inventoryIcon) return;
+  if (!(((Object) this) instanceof InventoryScreen) || button != 0 || !AssistantConfig.get().enabled || !AssistantConfig.get().inventoryIcon) return;
   int x = hugoAi$iconX(), y = hugoAi$iconY();
   if (mouseX >= x - 2 && mouseX <= x + 20 && mouseY >= y - 2 && mouseY <= y + 20) {
    Screen inventory = (Screen)(Object)this;
