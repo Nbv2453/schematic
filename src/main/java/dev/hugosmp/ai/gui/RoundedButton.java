@@ -24,7 +24,7 @@ public final class RoundedButton extends AbstractWidget {
                 getY() + (height - Minecraft.getInstance().font.lineHeight) / 2,
                 active ? UiPalette.text() : 0xFF8994A5);
     }
-    @Override protected void onClick(MouseButtonEvent event, boolean doubleClick) {
+    @Override public void onClick(MouseButtonEvent event, boolean doubleClick) {
         if (active && action != null) action.accept(this);
     }
     @Override protected void updateWidgetNarration(NarrationElementOutput output) {
