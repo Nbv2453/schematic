@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "dev.hugosmp.ai.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "client": ["InventoryScreenMixin"],
-  "injectors": { "defaultRequire": 1 }
-}
