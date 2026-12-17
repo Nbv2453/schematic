@@ -1,38 +1,57 @@
-# Auto Schematic Builder (Fabric, Minecraft 1.21.11)
+# Hugo SMP AI Assistant (Fabric · Minecraft 1.21.11)
 
-Client-side mod that builds Litematica (`.litematic`) and Sponge (`.schem` v2/v3) schematics with normal
-block placement (right-click on a neighbouring block via the game's own interaction code, no custom packets).
+Clientseitige Fabric-Mod mit eigenem KI-Menü, Chat, Inventar-Schnellzugriff, editierbarer Hugo-SMP-Wissensdatei, Themes und ausdrücklich gestarteter Spracheingabe.
+
+## Zielplattform
+- Minecraft Java Edition **1.21.11**
+- Fabric Loader **0.18.1**
+- Fabric API **0.141.7+1.21.11**
+- Java **21**
+- Fabric Loom **1.14.10**, offizielle Mojang-Mappings
 
 ## Build
-Requires JDK 21 and internet access for Gradle (Loom downloads Minecraft + mappings).
+Installiere JDK 21, klone das Repository, wechsle in den Branch `minecraft-ai-assistant-1.21.11` und führe `./gradlew build` aus (Windows: `gradlew.bat build`). Die Mod liegt danach in `build/libs/minecraft-ai-assistant-0.1.0.jar`; die Datei mit dem Suffix `-sources` ist nur der Quellcode.
 
-    ./gradlew build        # jar in build/libs/
+## Installation
+Installiere Fabric für Minecraft 1.21.11 und die passende Fabric API. Kopiere anschließend die Mod-JAR nach:
+- Windows: `%appdata%\.minecraft\mods`
+- macOS: `~/Library/Application Support/minecraft/mods`
+- Linux: `~/.minecraft/mods`
 
-Versions (gradle.properties): MC 1.21.11, Fabric Loader 0.18.1, Fabric API 0.141.3+1.21.11, Loom 1.14,
-official Mojang mappings (1.21.11 is the last obfuscated version; Yarn is discontinued).
+Starte danach das Fabric-Profil für Minecraft 1.21.11.
 
-## Use
-1. Put schematics into `<game dir>/schematics/` (the Litematica folder, subfolders are scanned).
-2. Press **B** (rebindable) to open the menu.
-3. Schematic Manager: click a file (preview loads), double-click or "Select".
-4. Builder Settings: set origin ("Use my position"), rotation, mirror, speed, safety.
-5. Dashboard: **Start** / Pause / Stop. Extra keys: pause/resume and stop (unbound by default).
+## KI-Anbieter
+Die Mod verwendet eine konfigurierbare OpenAI-kompatible Chat-Completions-Schnittstelle. Standardwerte: `https://api.openai.com/v1/chat/completions`, Modell `gpt-4o-mini`. Öffne mit **Rechts-Umschalt** das Assistentenmenü und wähle **Einstellungen**. Endpoint und Modell lassen sich dort ändern. Der API-Schlüssel wird lokal in `config/minecraft-ai-assistant-key.txt` gespeichert und nicht in Logs ausgegeben. Auf POSIX-Systemen setzt die Mod die Dateirechte auf Besitzer-Lesen/Schreiben. Alternativ hat `MINECRAFT_AI_API_KEY` Vorrang. Teile deinen API-Schlüssel niemals mit anderen.
 
-The schematic's minimum corner is placed at the configured origin (after mirror + rotation).
+Die KI-Anfragen gehen direkt von deinem Minecraft-Client an den konfigurierten Anbieter. Netzwerkverbindung und gültiger API-Schlüssel sind erforderlich.
 
-## Layout
-| Class | Job |
-|---|---|
-| `AutoSchematicBuilderMod` | entrypoint, key bindings, tick hook |
-| `config.BuilderConfig` | all settings, persisted to `config/autoschematicbuilder.json` |
-| `schematic.SchematicParser` | real litematic / sponge parsing |
-| `schematic.SchematicManager` | file discovery, async loading, cache |
-| `schematic.SchematicTransform` | rotation / mirroring |
-| `build.BuildPlan` | transformed, ordered task list |
-| `build.AutoBuilder` | build state machine (start/pause/resume/stop) |
-| `build.BlockPlacementManager` | vanilla placement prediction + right-click |
-| `build.ProgressTracker` | counters, rate, ETA |
-| `gui.*` | custom dark UI (GuiManager, Dashboard, SchematicManager, Builder/General settings, PreviewRenderer) |
+## Hugo-SMP-Wissensdatenbank
+Beim ersten Start wird `config/hugo-smp-knowledge.json` angelegt. Ergänze eigene, bestätigte Serverinformationen:
+```json
+{
+  "entries": [
+    {
+      "title": "Serverregel Beispiel",
+      "tags": ["regeln", "spawn"],
+      "content": "Hier deine bestätigte Hugo-SMP-Information eintragen."
+    }
+  ]
+}
+```
+Nach Änderungen Minecraft neu starten. Die KI erhält diese Daten als Server-Kontext und soll nicht dokumentierte Details ausdrücklich als unbekannt kennzeichnen. Die Beispieldatei enthält absichtlich keine erfundenen Hugo-SMP-Fakten.
 
-## Server use
-Many servers forbid automated building. Use it in singleplayer or where the rules allow it.
+## Bedienung
+- **Rechts-Umschalt**: Assistentenmenü öffnen.
+- **Inventar-Symbol links neben dem Inventar**: Chat über dem Inventar öffnen.
+- **Chat**: Nachrichten senden, neuen Chat starten und Verlauf löschen.
+- **Design**: Themes wählen, Akzentfarbe anpassen, Animationen und kompaktes Layout umschalten.
+- **Einstellungen**: API-Endpunkt, Modell, Sprache, Mikrofon und Sprachausgabe konfigurieren.
+- **Inventar**: Schnellzugriff aktivieren oder deaktivieren.
+
+## Sprache
+Die Mikrofonaufnahme startet ausschließlich nach Klick auf **Mikrofon**. Erneutes Klicken beendet die Aufnahme und überträgt sie an den Speech-to-Text-Endpoint `https://api.openai.com/v1/audio/transcriptions` (Modell `whisper-1`). Optional liest die Mod Antworten über `https://api.openai.com/v1/audio/speech` mit `gpt-4o-mini-tts` als WAV vor.
+
+## Datenschutz
+Mikrofonaufnahme nur nach ausdrücklichem Start. API-Schlüssel werden nicht in Logs geschrieben. Der Schlüssel liegt lokal in einer Datei; Umgebungsvariablen sind für strengere Secret-Verwaltung vorzuziehen. Chatverlauf lässt sich deaktivieren und löschen. Chat- und Sprachanfragen werden an den jeweils konfigurierten Anbieter übertragen.
+
+Die Mod verwendet echte asynchrone HTTP-KI-Anfragen, keine simulierten Antworten. Ohne API-Schlüssel bleibt die UI nutzbar, aber es können keine Antworten vom KI-Anbieter abgerufen werden.

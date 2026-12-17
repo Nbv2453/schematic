@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "id": "autoschematicbuilder",
+  "id": "minecraft_ai_assistant",
   "version": "${version}",
-  "name": "Auto Schematic Builder",
-  "description": "Builds Litematica (.litematic) and Sponge (.schem) schematics automatically using normal block placement, with a modern dark GUI.",
-  "authors": ["Auto Schematic Builder"],
+  "name": "Minecraft AI Assistant",
+  "description": "A configurable AI assistant for Minecraft and Hugo SMP.",
+  "authors": ["Hugo SMP AI Assistant"],
+  "contact": { "sources": "https://github.com/Nbv2453/schematic/tree/minecraft-ai-assistant-1.21.11" },
   "license": "MIT",
   "environment": "client",
-  "entrypoints": {
-    "client": ["dev.autoschematic.AutoSchematicBuilderMod"]
-  },
+  "entrypoints": { "client": ["dev.hugosmp.ai.MinecraftAiAssistantClient"] },
+  "mixins": ["minecraft-ai-assistant.mixins.json"],
   "depends": {
     "fabricloader": ">=0.18.1",
     "minecraft": "~1.21.11",
