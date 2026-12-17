@@ -354,15 +354,6 @@ public final class AssistantScreen extends Screen {
         Minecraft.getInstance().setScreen(new AssistantScreen(target, parent));
     }
 
-    private int contentHeight() {
-        return switch (page) {
-            case HOME -> 340;
-            case CHAT -> Math.max(viewHeight(), 36 + ChatService.messages().size() * 82);
-            case DESIGN -> 500;
-            case SETTINGS -> 620;
-            case INVENTORY -> 280;
-        };
-    }
 
     private void drawFrame(GuiGraphics g) {
         UiPalette.rounded(g, panelX + 5, panelY + 7, panelW, panelH, 18, 0x72000000);
