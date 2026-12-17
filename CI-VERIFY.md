@@ -1,0 +1,1 @@
+Temporary verification branch for the Minecraft 1.21.11 inventory click mixin signature. This file is only used to trigger the build workflow; it is not part of the mod.
