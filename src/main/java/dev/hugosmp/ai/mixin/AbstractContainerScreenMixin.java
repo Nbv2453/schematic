@@ -4,6 +4,7 @@ import dev.hugosmp.ai.gui.AssistantScreen;
 import dev.hugosmp.ai.gui.UiPalette;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -38,8 +39,11 @@ public abstract class AbstractContainerScreenMixin {
  }
 
  @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
- private void hugoAi$openAssistant(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
-  if (!(((Object) this) instanceof InventoryScreen) || button != 0 || !AssistantConfig.get().enabled || !AssistantConfig.get().inventoryIcon) return;
+ private void hugoAi$openAssistant(MouseButtonEvent click, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
+  if (!(((Object) this) instanceof InventoryScreen) || click.button() != 0
+      || !AssistantConfig.get().enabled || !AssistantConfig.get().inventoryIcon) return;
+  double mouseX = click.x();
+  double mouseY = click.y();
   int x = hugoAi$iconX(), y = hugoAi$iconY();
   if (mouseX >= x - 2 && mouseX <= x + 20 && mouseY >= y - 2 && mouseY <= y + 20) {
    Screen inventory = (Screen)(Object)this;
