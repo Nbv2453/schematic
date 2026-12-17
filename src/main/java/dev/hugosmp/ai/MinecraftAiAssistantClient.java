@@ -15,7 +15,7 @@ public final class MinecraftAiAssistantClient implements ClientModInitializer {
   AssistantConfig.load(); HugoKnowledgeBase.ensureFile(); ChatService.load();
   KeyMapping key = KeyBindingHelper.registerKeyBinding(new KeyMapping(
    "key.minecraft_ai_assistant.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
-   "category.minecraft_ai_assistant"));
+   KeyMapping.Category.MISC));
   ClientTickEvents.END_CLIENT_TICK.register(client -> {
    while (key.consumeClick()) if (AssistantConfig.get().enabled)
     client.setScreen(new AssistantScreen(AssistantScreen.Page.HOME, client.screen));
