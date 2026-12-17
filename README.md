@@ -40,6 +40,9 @@ Beim ersten Start wird `config/hugo-smp-knowledge.json` angelegt. Ergänze eigen
 ```
 Nach Änderungen Minecraft neu starten. Die KI erhält diese Daten als Server-Kontext und soll nicht dokumentierte Details ausdrücklich als unbekannt kennzeichnen. Die Beispieldatei enthält absichtlich keine erfundenen Hugo-SMP-Fakten.
 
+## Inventar-Button (Fabric Screen API)
+Der Schnellzugriff wird über `ScreenEvents.AFTER_INIT` und `Screens.getButtons(screen)` an das Spielerinventar angehängt. Es wird kein Mixin benötigt, um Widgets in das Inventar einzufügen.
+
 ## Bedienung
 - **Rechts-Umschalt**: Assistentenmenü öffnen.
 - **Inventar-Symbol links neben dem Inventar**: Chat über dem Inventar öffnen.
