@@ -101,7 +101,7 @@ public final class AssistantScreen extends Screen {
 
     private int contentHeight() {
         return switch (page) {
-            case HOME -> 360;
+            case HOME -> 430;
             case CHAT -> chatContentHeight();
             case DESIGN -> 620;
             case SETTINGS -> 900;
@@ -293,9 +293,17 @@ public final class AssistantScreen extends Screen {
         int rows = (themes.length + columns - 1) / columns;
         int colorY = y + 22 + rows * 42 + 14;
         addLabel("AKZENTFARBE (HEX)", x + 4, colorY);
-        accentInput = field(x, colorY + 15, usableW, AssistantConfig.get().accentColor, "#55D68B");
+        boolean inlineApply = usableW >= 350;
+        int applyWidth = Math.min(116, usableW);
+        int colorFieldWidth = inlineApply ? Math.min(220, usableW - applyWidth - 8) : usableW;
+        accentInput = field(x, colorY + 15, colorFieldWidth, AssistantConfig.get().accentColor, "#55D68B");
 
-        int optionY = colorY + 60;
+        int applyX = inlineApply ? x + colorFieldWidth + 8 : x;
+        int applyY = inlineApply ? colorY + 14 : colorY + 41;
+        addScrollWidget(button(applyX, applyY, applyWidth, 22,
+                "Farbe anwenden", b -> applyAccent()), applyY);
+
+        int optionY = colorY + (inlineApply ? 60 : 76);
         addLabel("OBERFLÄCHE", x + 4, optionY);
         int half = (usableW - 10) / 2;
         addScrollWidget(toggle(x, optionY + 18, half, "Kompakt",
@@ -313,8 +321,6 @@ public final class AssistantScreen extends Screen {
                     status = "Standarddesign wiederhergestellt.";
                     open(Page.DESIGN);
                 }), optionY + 62);
-        addScrollWidget(button(x, colorY + 15, Math.min(116, usableW), 22,
-                "Farbe anwenden", b -> applyAccent()), colorY + 15 + 24);
     }
 
     private void applyAccent() {
@@ -598,7 +604,10 @@ public final class AssistantScreen extends Screen {
         } else if (page == Page.CHAT) {
             drawChatMessages(g);
         } else if (page == Page.DESIGN) {
-            int previewY = y + 330 - scroll;
+            int usableW = contentW - 16;
+            int themeRows = usableW >= 460 ? 3 : 5;
+            int colorY = contentStartY() + 8 + 22 + themeRows * 42 + 14;
+            int previewY = colorY + (usableW >= 350 ? 176 : 192) - scroll;
             int previewW = contentW - 32;
             int half = (previewW - 24) / 2;
             UiPalette.rounded(g, x, previewY, previewW, 92, 12, 0x98303A54);
