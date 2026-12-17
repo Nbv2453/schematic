@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.input.KeyEvent;
 import java.util.List;
 
 public final class AssistantScreen extends Screen {
@@ -207,9 +208,9 @@ public final class AssistantScreen extends Screen {
   g.drawString(font, "Ein kleines KI-Symbol erscheint links neben dem Inventar.", l + 16, 123, UiPalette.muted());
   g.drawCenteredString(font, "Klicke auf das Symbol, um den Chat über dem Inventar zu öffnen.", width / 2, 222, UiPalette.accent());
  }
- @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-  if (page == Page.CHAT && keyCode == GLFW.GLFW_KEY_ENTER && chatInput != null && chatInput.isFocused()) { sendMessage(); return true; }
-  return super.keyPressed(keyCode, scanCode, modifiers);
+ @Override public boolean keyPressed(KeyEvent keyEvent) {
+  if (page == Page.CHAT && keyEvent.key() == GLFW.GLFW_KEY_ENTER && chatInput != null && chatInput.isFocused()) { sendMessage(); return true; }
+  return super.keyPressed(keyEvent);
  }
  @Override public void onClose() { Minecraft.getInstance().setScreen(parent); }
 }
