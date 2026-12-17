@@ -461,11 +461,14 @@ public final class AssistantScreen extends Screen {
     private void sendMessage() {
         if (chatInput == null || chatInput.getValue().isBlank()) return;
         String message = chatInput.getValue().trim();
+        if (!ChatService.send(message)) {
+            status = "Die KI verarbeitet noch die vorherige Frage. Deine Eingabe bleibt erhalten.";
+            return;
+        }
         chatInput.setValue("");
-        ChatService.send(message);
         updateScrollBounds();
         scroll = maxScroll;
-        status = "";
+        status = ChatService.status();
     }
 
     private void toggleMicrophone() {
@@ -651,34 +654,45 @@ public final class AssistantScreen extends Screen {
         List<ChatService.Message> messages = ChatService.messages();
 
         if (messages.isEmpty()) {
-            UiPalette.rounded(g, x, y, maxWidth, 64, 10, UiPalette.assistantBubble());
-            g.drawString(font, "Hallo! Ich kann dir bei Minecraft helfen.", x + 12, y + 14, UiPalette.text());
-            g.drawString(font, "Zu Hugo SMP nutze ich nur bestätigte Server-Informationen.", x + 12, y + 34, UiPalette.muted());
+            UiPalette.rounded(g, x, y, maxWidth, 78, 12, UiPalette.assistantBubble());
+            UiPalette.rounded(g, x + 10, y + 12, 3, 52, 2, UiPalette.accent());
+            g.drawString(font, "WILLKOMMEN IM KI-CHAT", x + 23, y + 13, UiPalette.accent());
+            g.drawString(font, "Stelle deine erste Frage zu Minecraft.", x + 23, y + 34, UiPalette.text());
+            g.drawString(font, "Auch Hugo SMP – nur mit bestätigtem Serverwissen.", x + 23, y + 52, UiPalette.muted());
+            y += 88;
         }
 
         for (ChatService.Message message : messages) {
             boolean user = "user".equals(message.role);
+            boolean error = "error".equals(message.role);
             int bubbleW = user ? maxWidth - 24 : maxWidth;
             int bubbleX = user ? x + 24 : x;
             List<FormattedCharSequence> lines = font.split(Component.literal(message.content),
-                    Math.max(60, bubbleW - 22));
-            int bubbleH = Math.max(45, lines.size() * 12 + 30);
+                    Math.max(60, bubbleW - 28));
+            int bubbleH = Math.max(48, lines.size() * 12 + 34);
+            int fill = error ? 0xE849343A : user ? UiPalette.userBubble() : UiPalette.assistantBubble();
+            int labelColor = error ? 0xFFFFA18F : user ? 0xFFC9F4DC : UiPalette.accent();
 
-            UiPalette.rounded(g, bubbleX, y, bubbleW, bubbleH, 10,
-                    user ? UiPalette.userBubble() : UiPalette.assistantBubble());
-            g.drawString(font, user ? "DU" : "MINECRAFT KI", bubbleX + 11, y + 7,
-                    user ? 0xFFC9F4DC : UiPalette.accent());
-            int lineY = y + 21;
+            UiPalette.rounded(g, bubbleX + 1, y + 2, bubbleW, bubbleH, 12, 0x45000000);
+            UiPalette.rounded(g, bubbleX, y, bubbleW, bubbleH, 12, fill);
+            UiPalette.rounded(g, bubbleX + 9, y + 9, 3, bubbleH - 18, 2,
+                    error ? 0xFFFF8C78 : user ? 0xFF75BCE2 : UiPalette.accent());
+
+            String heading = error ? "HINWEIS" : user ? "DU" : "MINECRAFT KI";
+            g.drawString(font, heading, bubbleX + 20, y + 8, labelColor);
+
+            int lineY = y + 23;
             for (FormattedCharSequence line : lines) {
-                g.drawString(font, line, bubbleX + 11, lineY, UiPalette.text());
+                g.drawString(font, line, bubbleX + 20, lineY, UiPalette.text());
                 lineY += 12;
             }
-            y += bubbleH + 8;
+            y += bubbleH + 9;
         }
 
         if (ChatService.isLoading()) {
-            UiPalette.rounded(g, x, y, Math.min(maxWidth, 190), 32, 9, UiPalette.panelSoft());
-            g.drawString(font, "KI antwortet …", x + 12, y + 11, UiPalette.accent());
+            UiPalette.rounded(g, x, y, Math.min(maxWidth, 196), 34, 10, UiPalette.panelSoft());
+            UiPalette.rounded(g, x + 10, y + 13, 6, 6, 3, UiPalette.accent());
+            g.drawString(font, "Minecraft KI antwortet …", x + 24, y + 11, UiPalette.text());
         }
         g.disableScissor();
     }
