@@ -23,7 +23,7 @@ On Windows:
 
     .\gradlew.bat -p hugosmp-auto-order build
 
-The JAR is written to hugosmp-auto-order/build/libs/.
+The runtime JAR is written to `hugosmp-auto-order/build/libs/hugo-auto-order-1.0.0.jar`. **Use this file in the Minecraft `mods` folder. Do not install `hugo-auto-order-1.0.0-sources.jar`; it contains source code, not the compiled entrypoint class.**
 
 Requires Java 21, Fabric Loader, and Fabric API. The project targets Fabric + Minecraft 1.21.11 and uses Yarn mappings for 1.21.11.
 
