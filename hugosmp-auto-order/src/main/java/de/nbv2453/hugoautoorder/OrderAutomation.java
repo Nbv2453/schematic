@@ -1,6 +1,7 @@
 package de.nbv2453.hugoautoorder;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.LoreComponent;
@@ -32,6 +33,8 @@ public final class OrderAutomation {
     private int cooldownTicks;
     private int targetCountBeforeDelivery;
     private int lastStatusTicks;
+    private Screen manualConfirmScreen;
+    private ScreenHandler manualConfirmHandler;
     private String status = "Gestoppt";
 
     public OrderAutomation(OrderConfig config) {
@@ -82,13 +85,7 @@ public final class OrderAutomation {
             case WAIT_ORDER_MENU -> handleOrderMenu(client);
             case WAIT_DELIVERY_MENU -> handleDeliveryMenu(client);
             case WAIT_CONFIRM_MENU -> handleConfirmMenu(client);
-            case WAIT_MANUAL_CONFIRM -> {
-                if (client.currentScreen == null) {
-                    state = State.WAIT_RESULT;
-                    stateTicks = 0;
-                    status = "Prüfe Lieferung";
-                }
-            }
+            case WAIT_MANUAL_CONFIRM -> waitForManualConfirmation(client)
             case WAIT_RESULT -> checkResult(client);
             case STOPPED -> { }
         }
@@ -99,8 +96,8 @@ public final class OrderAutomation {
             cooldownTicks--;
             return;
         }
-        if (client.currentScreen != null) return;
-
+        // A server menu may stay open between deliveries. Inventory fullness must
+        // still be checked while a GUI is open; /order can replace that menu.
         if (!isMainInventoryFull(client)) {
             status = "Warte auf volles Inventar";
             return;
@@ -167,6 +164,8 @@ public final class OrderAutomation {
             int slot = findButtonSlot(handled.getScreenHandler(), "bestätigen", "bestaetigen", "confirm");
             if (slot >= 0) {
                 if (!config.autoConfirm) {
+                    manualConfirmScreen = client.currentScreen;
+                    manualConfirmHandler = handled.getScreenHandler();
                     state = State.WAIT_MANUAL_CONFIRM;
                     stateTicks = 0;
                     status = "Bitte Lieferung manuell bestätigen";
@@ -183,6 +182,29 @@ public final class OrderAutomation {
             }
         }
         if (stateTicks > 100) stop(client, "Bestätigungs-Schaltfläche nicht eindeutig gefunden.");
+    }
+
+    private void waitForManualConfirmation(MinecraftClient client) {
+        boolean menuChanged = client.currentScreen != manualConfirmScreen;
+
+        if (!menuChanged && client.currentScreen instanceof HandledScreen<?> currentScreen) {
+            ScreenHandler currentHandler = currentScreen.getScreenHandler();
+            menuChanged = currentHandler != manualConfirmHandler
+                    || currentHandler.syncId != (manualConfirmHandler == null ? -1 : manualConfirmHandler.syncId);
+        }
+
+        // Some server menus update inventory without closing the GUI. Treat that
+        // as a completed delivery too, rather than waiting forever for a null screen.
+        boolean inventoryChanged = countTargetItem(client) < targetCountBeforeDelivery
+                || !isMainInventoryFull(client);
+
+        if (menuChanged || inventoryChanged) {
+            manualConfirmScreen = null;
+            manualConfirmHandler = null;
+            state = State.WAIT_RESULT;
+            stateTicks = 0;
+            status = "Prüfe Lieferung";
+        }
     }
 
     private void checkResult(MinecraftClient client) {
