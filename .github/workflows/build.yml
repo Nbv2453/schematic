@@ -19,13 +19,17 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build
+      - name: Build Auto Schematic Builder
         run: |
           chmod +x gradlew
           ./gradlew build --no-daemon
 
-      - uses: actions/upload-artifact@v4
+      - name: Build Hugo SMP Auto Order
+        run: ./gradlew -p hugosmp-auto-order build --no-daemon
+
+      - name: Upload Hugo Auto Order (runtime JAR only)
+        uses: actions/upload-artifact@v4
         with:
-          name: auto-schematic-builder
-          path: build/libs/*.jar
+          name: hugo-auto-order-mod
+          path: hugosmp-auto-order/build/libs/hugo-auto-order-1.0.0.jar
           if-no-files-found: error
