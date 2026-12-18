@@ -130,10 +130,7 @@ public final class OrderAutomation {
             OrderChoice choice = findBestOrder(handled.getScreenHandler());
             if (choice == null) {
                 tell(client, "§cKeine lesbare passende Order über dem Mindestpreis gefunden. Nichts geliefert.");
-                state = State.WAIT_FOR_FULL_INVENTORY;
-                stateTicks = 0;
-                cooldownTicks = 100;
-                status = "Keine passende Order";
+                stop(client, "Keine lesbare passende Order über dem Mindestpreis gefunden. Es wurde nichts geliefert.");
                 return;
             }
 
@@ -204,13 +201,17 @@ public final class OrderAutomation {
     }
 
     private boolean isMainInventoryFull(MinecraftClient client) {
-        return client.player.getInventory().main.stream().noneMatch(ItemStack::isEmpty);
+        for (int slot = 0; slot < 36; slot++) {
+            if (client.player.getInventory().getStack(slot).isEmpty()) return false;
+        }
+        return true;
     }
 
     private int countTargetItem(MinecraftClient client) {
         String wanted = config.itemPath();
         int count = 0;
-        for (ItemStack stack : client.player.getInventory().main) {
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = client.player.getInventory().getStack(slot);
             if (!stack.isEmpty() && Registries.ITEM.getId(stack.getItem()).getPath().equals(wanted)) {
                 count += stack.getCount();
             }
