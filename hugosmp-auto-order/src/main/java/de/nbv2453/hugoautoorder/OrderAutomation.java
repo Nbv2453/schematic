@@ -85,7 +85,7 @@ public final class OrderAutomation {
             case WAIT_ORDER_MENU -> handleOrderMenu(client);
             case WAIT_DELIVERY_MENU -> handleDeliveryMenu(client);
             case WAIT_CONFIRM_MENU -> handleConfirmMenu(client);
-            case WAIT_MANUAL_CONFIRM -> waitForManualConfirmation(client)
+            case WAIT_MANUAL_CONFIRM -> waitForManualConfirmation(client);
             case WAIT_RESULT -> checkResult(client);
             case STOPPED -> { }
         }
@@ -322,6 +322,8 @@ public final class OrderAutomation {
         state = State.STOPPED;
         stateTicks = 0;
         status = "Gestoppt";
+        manualConfirmScreen = null;
+        manualConfirmHandler = null;
         tell(client, "§c" + reason);
     }
 
