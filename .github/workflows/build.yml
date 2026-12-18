@@ -27,10 +27,9 @@ jobs:
       - name: Build Hugo SMP Auto Order
         run: ./gradlew -p hugosmp-auto-order build --no-daemon
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload Hugo Auto Order (runtime JAR only)
+        uses: actions/upload-artifact@v4
         with:
-          name: fabric-mods
-          path: |
-            build/libs/*.jar
-            hugosmp-auto-order/build/libs/*.jar
+          name: hugo-auto-order-mod
+          path: hugosmp-auto-order/build/libs/hugo-auto-order-1.0.0.jar
           if-no-files-found: error
