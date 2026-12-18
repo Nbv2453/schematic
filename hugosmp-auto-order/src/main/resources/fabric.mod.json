@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "hugo_auto_order",
+  "version": "\${version}",
+  "name": "Hugo SMP Auto Order",
+  "description": "Client-side HugoSMP order helper with inventory-full guard and price filter.",
+  "authors": ["Nbv2453"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.nbv2453.hugoautoorder.HugoAutoOrderMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": ">=0.141.7"
+  }
+}
