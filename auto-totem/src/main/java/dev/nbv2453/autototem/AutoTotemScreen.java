@@ -50,13 +50,13 @@ public final class AutoTotemScreen extends Screen {
         ).bounds(left + 20, top + 70, 300, 22).build());
 
         addRenderableWidget(Button.builder(
-                Component.literal("− 50 ms"),
-                button -> changeDelay(-50)
+                Component.literal("− 5 ms"),
+                button -> changeDelay(-5)
         ).bounds(left + 20, top + 98, 145, 22).build());
 
         addRenderableWidget(Button.builder(
-                Component.literal("+ 50 ms"),
-                button -> changeDelay(50)
+                Component.literal("+ 5 ms"),
+                button -> changeDelay(5)
         ).bounds(left + 175, top + 98, 145, 22).build());
 
         menuKeyButton = addRenderableWidget(Button.builder(
@@ -84,7 +84,7 @@ public final class AutoTotemScreen extends Screen {
     }
 
     private void changeDelay(int amount) {
-        AutoTotemConfig.delayMs = Math.max(0, Math.min(1000, AutoTotemConfig.delayMs + amount));
+        AutoTotemConfig.delayMs = Math.max(0, Math.min(100, AutoTotemConfig.delayMs + amount));
         AutoTotemConfig.save();
     }
 
