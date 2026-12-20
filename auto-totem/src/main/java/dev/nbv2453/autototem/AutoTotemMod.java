@@ -33,7 +33,7 @@ public final class AutoTotemMod implements ClientModInitializer {
             return;
         }
 
-        long window = client.getWindow().getWindow();
+        long window = client.getWindow().handle();
         boolean menuDown = GLFW.glfwGetKey(window, AutoTotemConfig.menuKey) == GLFW.GLFW_PRESS;
         boolean doubleHandDown = GLFW.glfwGetKey(window, AutoTotemConfig.doubleHandKey) == GLFW.GLFW_PRESS;
 
@@ -119,12 +119,12 @@ public final class AutoTotemMod implements ClientModInitializer {
 
     private static void switchToNextHotbarTotem(Player player) {
         Inventory inventory = player.getInventory();
-        int current = inventory.selected;
+        int current = inventory.getSelectedSlot();
 
         for (int step = 1; step <= 8; step++) {
             int candidate = (current + step) % 9;
             if (inventory.getItem(candidate).is(Items.TOTEM_OF_UNDYING)) {
-                inventory.selected = candidate;
+                inventory.setSelectedSlot(candidate);
                 return;
             }
         }
