@@ -3,6 +3,7 @@ package dev.nbv2453.autototem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -109,7 +110,8 @@ public final class AutoTotemScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         if (keyCapture != KeyCapture.NONE) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 keyCapture = KeyCapture.NONE;
@@ -128,7 +130,7 @@ public final class AutoTotemScreen extends Screen {
             return true;
         }
 
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
