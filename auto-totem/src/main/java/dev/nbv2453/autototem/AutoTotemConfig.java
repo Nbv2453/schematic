@@ -36,7 +36,7 @@ public final class AutoTotemConfig {
             JsonObject json = JsonParser.parseString(Files.readString(FILE)).getAsJsonObject();
             autoRefill = readBoolean(json, "autoRefill", true);
             autoDoubleHand = readBoolean(json, "autoDoubleHand", true);
-            delayMs = clamp(readInt(json, "delayMs", 100), 0, 1000);
+            delayMs = clamp(readInt(json, "delayMs", 100), 0, 100);
             menuKey = readInt(json, "menuKey", GLFW.GLFW_KEY_RIGHT_SHIFT);
             doubleHandKey = readInt(json, "doubleHandKey", GLFW.GLFW_KEY_G);
         } catch (Exception exception) {
@@ -54,7 +54,7 @@ public final class AutoTotemConfig {
         JsonObject json = new JsonObject();
         json.addProperty("autoRefill", autoRefill);
         json.addProperty("autoDoubleHand", autoDoubleHand);
-        json.addProperty("delayMs", clamp(delayMs, 0, 1000));
+        json.addProperty("delayMs", clamp(delayMs, 0, 100));
         json.addProperty("menuKey", menuKey);
         json.addProperty("doubleHandKey", doubleHandKey);
 
