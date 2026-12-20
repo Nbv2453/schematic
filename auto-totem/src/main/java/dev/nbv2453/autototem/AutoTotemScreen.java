@@ -1,6 +1,7 @@
 package dev.nbv2453.autototem;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -49,15 +50,30 @@ public final class AutoTotemScreen extends Screen {
                 }
         ).bounds(left + 20, top + 70, 300, 22).build());
 
-        addRenderableWidget(Button.builder(
-                Component.literal("− 5 ms"),
-                button -> changeDelay(-5)
-        ).bounds(left + 20, top + 98, 145, 22).build());
+        addRenderableWidget(new AbstractSliderButton(
+                left + 20,
+                top + 100,
+                300,
+                20,
+                Component.literal("Refill-Verzögerung: " + AutoTotemConfig.delayMs + " ms"),
+                AutoTotemConfig.delayMs / 100.0
+        ) {
+            @Override
+            protected void updateMessage() {
+                int milliseconds = (int) Math.round(this.value * 20.0) * 5;
+                setMessage(Component.literal("Refill-Verzögerung: " + milliseconds + " ms"));
+            }
 
-        addRenderableWidget(Button.builder(
-                Component.literal("+ 5 ms"),
-                button -> changeDelay(5)
-        ).bounds(left + 175, top + 98, 145, 22).build());
+            @Override
+            protected void applyValue() {
+                int milliseconds = Math.max(0, Math.min(100,
+                        (int) Math.round(this.value * 20.0) * 5));
+                this.value = milliseconds / 100.0;
+                AutoTotemConfig.delayMs = milliseconds;
+                updateMessage();
+                AutoTotemConfig.save();
+            }
+        });
 
         menuKeyButton = addRenderableWidget(Button.builder(
                 Component.literal("Menü-Taste: " + keyName(AutoTotemConfig.menuKey)),
@@ -81,11 +97,6 @@ public final class AutoTotemScreen extends Screen {
         ).bounds(left + 20, top + 213, 300, 22).build());
 
         updateButtonLabels();
-    }
-
-    private void changeDelay(int amount) {
-        AutoTotemConfig.delayMs = Math.max(0, Math.min(100, AutoTotemConfig.delayMs + amount));
-        AutoTotemConfig.save();
     }
 
     private void updateButtonLabels() {
@@ -144,8 +155,6 @@ public final class AutoTotemScreen extends Screen {
         graphics.fill(left, top, left + 340, top + 3, 0xFF56D6C2);
         graphics.drawCenteredString(this.font, Component.literal("AUTO TOTEM"), this.width / 2, top + 12, 0xFFFFFFFF);
         graphics.drawCenteredString(this.font, Component.literal("Fabric  •  Minecraft 1.21.11"), this.width / 2, top + 27, 0xFFB4C4D8);
-        graphics.drawString(this.font, Component.literal("Refill-Verzögerung: " + AutoTotemConfig.delayMs + " ms"),
-                left + 20, top + 104, 0xFFE7EEF7, false);
         graphics.drawString(this.font, Component.literal("Nach einem Pop: Offhand auffüllen und"),
                 left + 20, top + 185, 0xFFB4C4D8, false);
         graphics.drawString(this.font, Component.literal("optional zum nächsten Hotbar-Totem wechseln."),
