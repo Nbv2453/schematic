@@ -16,7 +16,7 @@ Client-side Fabric mod with two features:
 
 - **Right Shift:** open the settings menu (rebindable).
 - **G:** switch to the next hotbar totem (rebindable).
-- The settings menu lets you turn both features on/off and set the refill delay from **0 to 1000 ms** in 50 ms steps.
+- The settings menu lets you turn both features on/off and set the refill delay from **0 to 100 ms** in 5 ms steps.
 
 Settings are stored in `config/auto-totem.json`.
 
