@@ -69,9 +69,10 @@ public final class AutoTotemScreen extends Screen {
                 int milliseconds = Math.max(0, Math.min(100,
                         (int) Math.round(this.value * 20.0) * 5));
                 this.value = milliseconds / 100.0;
-                AutoTotemConfig.delayMs = milliseconds;
-                updateMessage();
-                AutoTotemConfig.save();
+                if (AutoTotemConfig.delayMs != milliseconds) {
+                    AutoTotemConfig.delayMs = milliseconds;
+                    AutoTotemConfig.save();
+                }
             }
         });
 
